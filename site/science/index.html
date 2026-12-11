@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Science | Echoes in Space</title>
+  <link rel="stylesheet" href="/echoes.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">◈ ECHOES IN SPACE</a>
+    <nav aria-label="Site"><a href="/">[ HOME ]</a></nav>
+  </header>
+  <main class="wrap compost">
+    <h1>Science</h1>
+    <article id="objectness">
+      <h2>A theory of objectness</h2>
+      <p><em>Current experiment · Unsupervised visual tokenization</em></p>
+      <p>How few coherent transformations would it take to explain what moves in a video? If several regions keep moving together across multiple time steps, a single transformation might explain them all. I’m testing whether the pressure to use fewer transformations, while still accounting for the observed motion, can help a model discover objects without anyone labelling them.</p>
+      <p>I’m using hierarchical soft region proposals. At the lowest level, a pixel can belong to a proposed region by degrees. At the next level, regions can group into larger ones. Think of a wheel rolling on a bike. It turns relative to the frame, yet both travel down the road together. I’d like the model to pick up both levels of motion. My hope is that these groupings could become useful tokens for a vision transformer, so it can follow a part or a whole object across frames.</p>
+    </article>
+    <article id="mammography">
+      <h2>Mammographic image metadata learning for model pretraining and explainable predictions</h2>
+      <p><em>Lester Litchfield, Melissa L. Hill, Nabeel Khan and Ralph Highnam · International Workshop on Breast Imaging, 2022</em></p>
+      <p>We pretrained a network on mammograms by predicting metadata from image pixels and recognising images from the same patient and study. We then tested which parts of the learned representation contributed to a prediction about the X-ray system that acquired an image.</p>
+      <p><a href="https://doi.org/10.1117/12.2626199">Read the paper in the SPIE Digital Library</a></p>
+    </article>
+    <article id="braneworld">
+      <h2>A Vaidya-Style Bulk Black Hole as a Braneworld Cosmology</h2>
+      <p>Could the passage of time in our universe reflect motion through the interior of a higher-dimensional black hole? In this paper I model our expanding universe as a surface within a five-dimensional spacetime. Under one particular growth law for the black hole, its influence on our expansion looks like a cosmological constant. I also explore whether an early disturbance in the surrounding spacetime could have seeded the small variations from which cosmic structure grew.</p>
+      <p><a href="/cosmology/braneworld.pdf">Open the paper (PDF, 12 pages)</a></p>
+    </article>
+  </main>
+</body>
+</html>
