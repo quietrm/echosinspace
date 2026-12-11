@@ -1,0 +1,116 @@
+name: Compost this
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Title of the idea
+        required: true
+        type: string
+      body:
+        description: Text to publish publicly on Neocities
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: idea-compost-bin
+  queue: max
+
+jobs:
+  publish:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENTRY_ID: ${{ github.run_id }}
+    steps:
+      - name: Check out the latest archive
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Record the idea and render the archive
+        env:
+          IDEA_TITLE: ${{ inputs.title }}
+          IDEA_BODY: ${{ inputs.body }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime
+          from html import escape
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          title = os.environ["IDEA_TITLE"].strip()
+          body = os.environ["IDEA_BODY"].strip()
+          if not title or not body:
+              raise SystemExit("Both title and body must contain text.")
+
+          entries = Path("compost-entries")
+          entries.mkdir(exist_ok=True)
+          entry = entries / (os.environ["ENTRY_ID"] + ".json")
+          if not entry.exists():
+              today = datetime.now(ZoneInfo("Pacific/Auckland")).date().isoformat()
+              entry.write_text(
+                  json.dumps({"date": today, "title": title, "body": body},
+                             ensure_ascii=False, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+
+          articles = []
+          for path in sorted(entries.glob("[0-9]*.json"), key=lambda file: int(file.stem), reverse=True):
+              idea = json.loads(path.read_text(encoding="utf-8"))
+              anchor = "idea-" + path.stem
+              date = escape(idea["date"])
+              articles.append(
+                  f'<article id="{anchor}"><time datetime="{date}">{date}</time>'
+                  f'<h2><a href="#{anchor}">{escape(idea["title"])}</a></h2>'
+                  f'<p>{escape(idea["body"])}</p></article>'
+              )
+
+          archive = Path(os.environ["RUNNER_TEMP"]) / "compost-bin.html"
+          index = """<!doctype html>
+          <html lang="en-NZ">
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Idea Compost Bin</title>
+          <style>
+            body { max-width: 42rem; margin: 3rem auto; padding: 0 1rem;
+                   font: 1.05rem/1.6 system-ui, sans-serif; color-scheme: light dark; }
+            article { border-top: 1px solid GrayText; padding: 1.5rem 0; }
+            h2 { margin-top: .3rem; }
+            article p { white-space: pre-wrap; overflow-wrap: anywhere; }
+          </style>
+          <main>
+          <nav><a href="/">Observatory</a></nav>
+          <h1>Idea Compost Bin</h1>
+          """
+          archive.write_text(index + "\n".join(articles) + "\n</main>\n", encoding="utf-8")
+          PY
+
+          git add -- "compost-entries/$ENTRY_ID.json"
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m "Archive idea from run $ENTRY_ID"
+            git push origin "HEAD:$GITHUB_REF"
+          fi
+
+      - name: Publish the archive on Neocities
+        env:
+          NEOCITIES_API_KEY: ${{ secrets.NEOCITIES_API_KEY }}
+        run: |
+          if [[ -z "$NEOCITIES_API_KEY" ]]; then
+            echo "::error::Set the NEOCITIES_API_KEY Actions secret and rerun this job."
+            exit 1
+          fi
+
+          response=$(curl --silent --show-error --fail-with-body --max-time 90 \
+            --header "Authorization: Bearer $NEOCITIES_API_KEY" \
+            --form "compost-bin/index.html=@$RUNNER_TEMP/compost-bin.html;type=text/html" \
+            'https://neocities.org/api/upload')
+          python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("result") == "success" else "Neocities rejected the upload.")' <<< "$response"
