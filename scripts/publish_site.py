@@ -1,4 +1,4 @@
-"""Publish the static Observatory files. The compost workflow owns its own directory."""
+"""Publish the static Echoes in Space files. The compost workflow owns its own directory."""
 
 import hashlib
 import json
@@ -12,7 +12,7 @@ def publish():
     key = os.environ.get("NEOCITIES_API_KEY")
     if not key:
         raise SystemExit("Set the NEOCITIES_API_KEY repository secret.")
-    headers = {"Authorization": "Bearer " + key, "User-Agent": "Observatory publisher"}
+    headers = {"Authorization": "Bearer " + key, "User-Agent": "Echoes in Space publisher"}
     request = Request("https://neocities.org/api/list", headers=headers)
     with urlopen(request, timeout=30) as response:
         listing = json.load(response)
@@ -24,7 +24,7 @@ def publish():
     if not (root / "index.html").is_file():
         raise SystemExit("Missing site/index.html")
     files = sorted(root.rglob("*"))
-    if any(path.is_symlink() for path in files) or (root / "compost-bin").exists():
+    if any(path.is_symlink() for path in files) or any((root / name).exists() for name in ("idea-compost", "compost-bin")):
         raise SystemExit("Keep site files self-contained and compost entries in compost-entries/.")
     # Update assets before the homepage that points to them.
     files.sort(key=lambda path: path == root / "index.html")

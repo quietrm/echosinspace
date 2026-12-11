@@ -3,7 +3,10 @@ name: Compost this
 on:
   push:
     branches: [main]
-    paths: ['compost-entries/*.json']
+    paths:
+      - 'compost-entries/*.json'
+      - 'templates/idea-compost.html'
+      - '.github/workflows/compost-this.yml'
   workflow_dispatch:
     inputs:
       title:
@@ -19,7 +22,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: idea-compost-bin
+  group: idea-compost
   queue: max
 
 jobs:
@@ -97,24 +100,10 @@ jobs:
               articles.append((idea["date"], int(path.stem), article))
 
           articles.sort(reverse=True)
-          archive = Path(os.environ["RUNNER_TEMP"]) / "compost-bin.html"
-          index = """<!doctype html>
-          <html lang="en-NZ">
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>Idea Compost Bin</title>
-          <style>
-            body { max-width: 42rem; margin: 3rem auto; padding: 0 1rem;
-                   font: 1.05rem/1.6 system-ui, sans-serif; color-scheme: light dark; }
-            article { border-top: 1px solid GrayText; padding: 1.5rem 0; }
-            h2 { margin-top: .3rem; }
-            article p { white-space: pre-wrap; overflow-wrap: anywhere; }
-          </style>
-          <main>
-          <nav><a href="/">Observatory</a></nav>
-          <h1>Idea Compost Bin</h1>
-          """
-          archive.write_text(index + "\n".join(article for _, _, article in articles) + "\n</main>\n", encoding="utf-8")
+          archive = Path(os.environ["RUNNER_TEMP"]) / "idea-compost.html"
+          template = Path("templates/idea-compost.html").read_text(encoding="utf-8")
+          body = "\n".join(article for _, _, article in articles)
+          archive.write_text(template.replace("<!-- articles -->", body), encoding="utf-8")
           PY
 
       - name: Publish the archive on Neocities
@@ -128,6 +117,7 @@ jobs:
 
           response=$(curl --silent --show-error --fail-with-body --max-time 90 \
             --header "Authorization: Bearer $NEOCITIES_API_KEY" \
-            --form "compost-bin/index.html=@$RUNNER_TEMP/compost-bin.html;type=text/html" \
+            --form "idea-compost/index.html=@$RUNNER_TEMP/idea-compost.html;type=text/html" \
+            --form "compost-bin/index.html=@$RUNNER_TEMP/idea-compost.html;type=text/html" \
             'https://neocities.org/api/upload')
           python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("result") == "success" else "Neocities rejected the upload.")' <<< "$response"
